@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Flashcards">
+<meta name="theme-color" content="#ffffff">
+<title>Flashcards Leitner</title>
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ── RESET & TOKENS ──────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --cream:#FAF7F2;--cream-deep:#F0EBE1;--sand:#E8DFD0;--sand-mid:#D4C9B5;
+  --warm:#9A8F82;--brown:#6B5D4F;--dark:#2E2520;
+  --accent:#C17B4E;--accent-lt:#EDD9C8;
+  --green:#4A7C5C;--green-lt:#D4E8DB;
+  --red:#A85050;--red-lt:#EDD5D5;
+  --blue:#4A6FA5;--blue-lt:#D8E4F0;
+  --amber:#C9882A;--amber-lt:#F2E4C4;
+  --font-h:'Lora',Georgia,serif;
+  --font-b:'DM Sans',system-ui,sans-serif;
+  --r:12px;--rl:18px;--rxl:24px;
+  --sh:0 1px 3px rgba(46,37,32,.07),0 4px 16px rgba(46,37,32,.05);
+  --shl:0 8px 32px rgba(46,37,32,.12),0 2px 8px rgba(46,37,32,.06);
+  /* Safe Areas */
+  --sat:env(safe-area-inset-top,0px);
+  --sar:env(safe-area-inset-right,0px);
+  --sab:env(safe-area-inset-bottom,0px);
+  --sal:env(safe-area-inset-left,0px);
+  /* Touch targets */
+  --tap:52px;
+  --hdr:56px;
+}
+
+/* ── BASE ───────────────────────────────── */
+html{height:-webkit-fill-available;scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  font-family:var(--font-b);
+  background:var(--cream);
+  color:var(--dark);
+  min-height:100vh;
+  min-height:-webkit-fill-available;
+  display:flex;
+  flex-direction:column;
+  -webkit-font-smoothing:antialiased;
+  overscroll-behavior:none;
+}
+
+/* ── HEADER ─────────────────────────────── */
+header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 20px;
+  padding-top:var(--sat);
+  height:calc(var(--hdr) + var(--sat));
+  background:#fff;
+  border-bottom:1px solid var(--sand);
+  position:sticky;
+  top:0;
+  z-index:200;
+  gap:10px;
+  -webkit-backdrop-filter:blur(12px);
+  backdrop-filter:blur(12px);
+}
+.logo{
+  font-family:var(--font-h);
+  font-size:18px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  white-space:nowrap;
+  letter-spacing:-.01em;
+}
+.logo-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);display:inline-block;flex-shrink:0}
+
+/* Hamburger — solo móvil */
+.menu-btn{
+  display:none;
+  width:var(--tap);
+  height:var(--tap);
+  border-radius:12px;
+  border:1px solid var(--sand);
+  background:transparent;
+  cursor:pointer;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  flex-shrink:0;
+}
+.menu-btn span{display:block;width:20px;height:2px;background:var(--brown);border-radius:2px;transition:all .2s}
+
+.nav-pills{display:flex;gap:3px}
+.np{
+  padding:8px 16px;
+  border-radius:99px;
+  border:1px solid transparent;
+  font-size:14px;
+  font-weight:500;
+  cursor:pointer;
+  background:transparent;
+  color:var(--warm);
+  font-family:var(--font-b);
+  transition:all .15s;
+  min-height:var(--tap);
+  display:flex;
+  align-items:center;
+}
+.np:hover{background:var(--cream-deep);color:var(--dark)}
+.np.active{background:var(--dark);color:#fff}
+
+/* ── LAYOUT ──────────────────────────────  */
+.main{display:flex;flex:1;overflow:hidden;min-height:0}
+
+.sidebar{
+  width:272px;
+  min-width:250px;
+  background:#fff;
+  border-right:1px solid var(--sand);
+  display:flex;
+  flex-direction:column;
+  overflow-y:auto;
+  height:calc(100dvh - var(--hdr) - var(--sat));
+  position:sticky;
+  top:calc(var(--hdr) + var(--sat));
+  -webkit-overflow-scrolling:touch;
+  flex-shrink:0;
+}
+.content{
+  flex:1;
+  padding:24px 24px;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  min-width:0;
+}
+
+/* ── SIDEBAR OVERLAY (móvil) ─────────────── */
+.sidebar-overlay{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(46,37,32,.35);
+  z-index:150;
+  -webkit-backdrop-filter:blur(2px);
+  backdrop-filter:blur(2px);
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .25s;
+}
+.sidebar-overlay.open{opacity:1;pointer-events:all}
+
+/* ── SIDEBAR INTERIOR ───────────────────── */
+.sb-hdr{padding:18px 16px 10px;display:flex;align-items:center;justify-content:space-between}
+.sb-title{font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--warm)}
+.icon-btn{
+  width:var(--tap);
+  height:var(--tap);
+  border-radius:12px;
+  border:1px solid var(--sand);
+  background:transparent;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:var(--brown);
+  font-size:22px;
+  line-height:1;
+  transition:all .12s;
+  flex-shrink:0;
+}
+.icon-btn:hover,.icon-btn:active{background:var(--cream-deep)}
+
+.deck-list{padding:0 8px 16px;display:flex;flex-direction:column;gap:3px}
+.di{
+  padding:12px 12px;
+  border-radius:var(--r);
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  transition:background .12s;
+  border:1px solid transparent;
+  min-height:52px;
+  -webkit-user-select:none;
+  user-select:none;
+}
+.di:hover,.di:active{background:var(--cream-deep)}
+.di.active{background:var(--accent-lt);border-color:#E0C4AC}
+.di-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.di-info{flex:1;min-width:0}
+.di-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.di-sub{font-size:12px;color:var(--warm);margin-top:2px}
+.di-due{font-size:12px;font-weight:600;color:var(--accent)}
+.del-btn{
+  background:transparent;
+  border:none;
+  cursor:pointer;
+  color:var(--warm);
+  font-size:20px;
+  padding:6px 8px;
+  border-radius:8px;
+  transition:all .12s;
+  line-height:1;
+  opacity:0;
+  min-width:36px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.di:hover .del-btn,.di:active .del-btn{opacity:1}
+.del-btn:hover,.del-btn:active{color:var(--red);background:var(--red-lt)}
+
+/* En móvil el delete siempre visible */
+@media(hover:none){.del-btn{opacity:.55}}
+
+.sb-note{padding:12px 16px 16px;font-size:11px;color:var(--warm);line-height:1.9;border-top:1px solid var(--sand);margin-top:auto;padding-bottom:calc(16px + var(--sab))}
+
+/* ── BOTONES ─────────────────────────────── */
+.btn-p{
+  padding:0 24px;
+  height:var(--tap);
+  border-radius:var(--r);
+  border:none;
+  background:var(--dark);
+  color:#fff;
+  font-family:var(--font-b);
+  font-size:15px;
+  font-weight:500;
+  cursor:pointer;
+  transition:all .15s;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  -webkit-user-select:none;
+  user-select:none;
+}
+.btn-p:hover,.btn-p:active{background:var(--brown);transform:scale(.98)}
+.btn-s{
+  padding:0 20px;
+  height:var(--tap);
+  border-radius:var(--r);
+  border:1px solid var(--sand);
+  background:transparent;
+  color:var(--brown);
+  font-family:var(--font-b);
+  font-size:14px;
+  cursor:pointer;
+  transition:all .15s;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  -webkit-user-select:none;
+  user-select:none;
+}
+.btn-s:hover,.btn-s:active{background:var(--cream-deep)}
+.btn-xs{
+  padding:0 16px;
+  height:44px;
+  border-radius:var(--r);
+  border:1px solid var(--sand);
+  background:transparent;
+  font-family:var(--font-b);
+  font-size:13px;
+  color:var(--warm);
+  cursor:pointer;
+  transition:all .12s;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+.btn-xs:hover,.btn-xs:active{background:var(--cream-deep);color:var(--dark)}
+
+/* ── HOME ────────────────────────────────── */
+.page-title{font-family:var(--font-h);font-size:22px;font-weight:400;font-style:italic;margin-bottom:4px}
+.page-sub{font-size:13px;color:var(--warm);margin-bottom:20px}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.hcard{
+  background:#fff;
+  border:1px solid var(--sand);
+  border-radius:var(--rl);
+  padding:18px;
+  cursor:pointer;
+  transition:all .2s;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  -webkit-user-select:none;
+  user-select:none;
+}
+.hcard:hover,.hcard:active{box-shadow:var(--shl);border-color:var(--sand-mid)}
+@media(hover:hover){.hcard:hover{transform:translateY(-2px)}}
+.hcard-dot{width:11px;height:11px;border-radius:50%}
+.hcard-name{font-size:15px;font-weight:500}
+.hcard-meta{font-size:12px;color:var(--warm)}
+.hcard-bar{height:3px;background:var(--cream-deep);border-radius:99px;overflow:hidden;margin-top:2px}
+.hcard-fill{height:100%;border-radius:99px}
+.hcard-due{font-size:13px;font-weight:600}
+.empty-state{grid-column:1/-1;text-align:center;padding:56px 0;color:var(--warm)}
+.empty-icon{font-size:44px;margin-bottom:12px;opacity:.35}
+
+/* ── LEITNER CAJONES ─────────────────────── */
+.lrow{display:flex;gap:6px;margin-bottom:16px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px;scrollbar-width:none}
+.lrow::-webkit-scrollbar{display:none}
+.lbox{
+  flex:1;
+  min-width:56px;
+  border-radius:var(--r);
+  padding:10px 4px;
+  text-align:center;
+  border:1px solid var(--sand);
+  background:#fff;
+  position:relative;
+  overflow:hidden;
+  transition:all .2s;
+}
+.lbox.highlight{border-color:currentColor;box-shadow:0 0 0 2px currentColor}
+.lbox-num{font-size:19px;font-weight:600}
+.lbox-lbl{font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:var(--warm);margin-top:2px}
+.lbox-days{font-size:10px;margin-top:3px;color:var(--warm)}
+.b1-c{color:#A85050}.b2-c{color:#C9882A}.b3-c{color:#7A8C5C}.b4-c{color:#4A7C5C}.b5-c{color:#4A6FA5}
+.b1-bg{background:#FDF5F5}.b2-bg{background:#FDF7EF}.b3-bg{background:#F5F8F0}.b4-bg{background:#EFF7F3}.b5-bg{background:#EFF4FB}
+
+/* ── IMPORT ──────────────────────────────── */
+.import-wrap{background:#fff;border:1px solid var(--sand);border-radius:var(--rxl);padding:24px}
+.import-wrap h2{font-family:var(--font-h);font-size:20px;font-weight:400;margin-bottom:5px}
+.import-wrap .sub{font-size:13px;color:var(--warm);margin-bottom:20px;line-height:1.6}
+.frow{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.fg{display:flex;flex-direction:column;gap:6px;flex:1;min-width:160px}
+label{font-size:11px;font-weight:500;color:var(--brown);letter-spacing:.04em;text-transform:uppercase}
+input[type=text],select{
+  padding:0 14px;
+  height:var(--tap);
+  border:1px solid var(--sand);
+  border-radius:var(--r);
+  font-family:var(--font-b);
+  font-size:16px; /* evita zoom en iOS */
+  color:var(--dark);
+  background:var(--cream);
+  outline:none;
+  transition:border-color .15s;
+  -webkit-appearance:none;
+  appearance:none;
+  width:100%;
+}
+input[type=text]:focus,select:focus{border-color:var(--accent);background:#fff}
+select{cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239A8F82' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:38px}
+.crow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cbtn{
+  width:32px;
+  height:32px;
+  border-radius:50%;
+  border:2px solid transparent;
+  cursor:pointer;
+  transition:all .12s;
+}
+.cbtn.sel{border-color:var(--dark);transform:scale(1.2)}
+.ftabs{display:flex;border:1px solid var(--sand);border-radius:var(--r);overflow:hidden;margin-bottom:12px}
+.ftab{
+  flex:1;
+  padding:0;
+  height:44px;
+  font-size:13px;
+  font-weight:500;
+  cursor:pointer;
+  border:none;
+  background:transparent;
+  color:var(--warm);
+  font-family:var(--font-b);
+  transition:all .12s;
+}
+.ftab.active{background:var(--dark);color:#fff}
+textarea{
+  width:100%;
+  min-height:160px;
+  padding:14px;
+  border:1px solid var(--sand);
+  border-radius:var(--r);
+  font-family:'Courier New',monospace;
+  font-size:15px;
+  color:var(--dark);
+  background:var(--cream-deep);
+  resize:vertical;
+  outline:none;
+  line-height:1.7;
+  transition:border-color .15s;
+  -webkit-appearance:none;
+}
+textarea:focus{border-color:var(--accent);background:#fff}
+.fhint{background:var(--cream-deep);border:1px solid var(--sand);border-radius:var(--r);padding:12px 15px;margin-top:12px;font-size:12px;color:var(--brown);line-height:1.8;font-family:'Courier New',monospace}
+.fhint strong{color:var(--accent)}
+.import-actions{display:flex;align-items:center;gap:10px;margin-top:18px;flex-wrap:wrap}
+.smsg{font-size:13px;color:var(--green);font-weight:500}
+.emsg{font-size:13px;color:var(--red);font-weight:500}
+
+/* ── STUDY ───────────────────────────────── */
+.study-hdr{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px;gap:12px;flex-wrap:wrap}
+.study-title{font-family:var(--font-h);font-size:20px;font-weight:400}
+.study-meta{font-size:12px;color:var(--warm);margin-top:3px}
+.prog-bar{height:5px;background:var(--sand);border-radius:99px;margin-bottom:16px;overflow:hidden}
+.prog-fill{height:100%;border-radius:99px;transition:width .4s cubic-bezier(.4,0,.2,1)}
+
+/* Tarjeta 3D */
+.scene{
+  width:100%;
+  height:240px;
+  perspective:1200px;
+  cursor:pointer;
+  margin-bottom:12px;
+  -webkit-user-select:none;
+  user-select:none;
+}
+.fc-card{
+  width:100%;
+  height:100%;
+  position:relative;
+  transform-style:preserve-3d;
+  transition:transform .5s cubic-bezier(.4,0,.2,1);
+}
+.fc-card.flipped{transform:rotateY(180deg)}
+.face{
+  position:absolute;
+  inset:0;
+  backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;
+  border-radius:var(--rxl);
+  background:#fff;
+  border:1px solid var(--sand);
+  box-shadow:var(--sh);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:28px 24px;
+  text-align:center;
+}
+.face.back{transform:rotateY(180deg);background:var(--cream-deep)}
+.face-lbl{font-size:10px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--warm);margin-bottom:10px}
+.face-q{font-family:var(--font-h);font-size:19px;font-style:italic;color:var(--dark);line-height:1.55}
+.face-a{font-size:16px;font-weight:500;color:var(--dark);line-height:1.5;margin-bottom:6px}
+.face-d{font-size:13px;color:var(--warm);line-height:1.6}
+
+.flip-hint{text-align:center;font-size:13px;color:var(--warm);margin-bottom:14px;display:flex;align-items:center;justify-content:center;gap:5px}
+
+/* Rating buttons — táctiles grandes */
+.rrow{display:flex;gap:10px}
+.rbtn{
+  flex:1;
+  padding:16px 10px;
+  border-radius:var(--rl);
+  border:1px solid;
+  font-size:15px;
+  font-weight:500;
+  cursor:pointer;
+  font-family:var(--font-b);
+  transition:all .13s;
+  line-height:1.4;
+  min-height:72px;
+  -webkit-user-select:none;
+  user-select:none;
+}
+.rbtn:active{transform:scale(.97)}
+.rbtn.hard{border-color:#D4AAAA;color:var(--red);background:var(--red-lt)}
+.rbtn.hard:active{background:#E8C0C0}
+.rbtn.easy{border-color:#A8CBB3;color:var(--green);background:var(--green-lt)}
+.rbtn.easy:active{background:#B8D4C4}
+
+.study-foot{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-top:14px;
+  padding-bottom:env(safe-area-inset-bottom, 0px);
+}
+.score-pill{font-size:13px;color:var(--warm);display:flex;gap:14px}
+.score-pill span{display:flex;align-items:center;gap:4px}
+
+.box-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 14px;border-radius:99px;font-size:12px;font-weight:500;margin-bottom:14px}
+.bb1{background:var(--red-lt);color:var(--red)}
+.bb2{background:var(--amber-lt);color:var(--amber)}
+.bb3{background:#EBF0E0;color:#5A6E2A}
+.bb4{background:var(--green-lt);color:var(--green)}
+.bb5{background:var(--blue-lt);color:var(--blue)}
+
+/* ── DONE / NO-DUE ───────────────────────── */
+.done-wrap{background:#fff;border:1px solid var(--sand);border-radius:var(--rxl);padding:36px 28px;text-align:center}
+.done-wrap h2{font-family:var(--font-h);font-size:22px;font-weight:400;margin-bottom:6px}
+.done-wrap .sub{font-size:14px;color:var(--warm);margin-bottom:24px}
+.done-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:24px;max-width:320px;margin-left:auto;margin-right:auto}
+.ds{background:var(--cream-deep);border-radius:var(--r);padding:14px 10px}
+.ds-num{font-size:26px;font-weight:600}
+.ds-lbl{font-size:10px;color:var(--warm);margin-top:2px;text-transform:uppercase;letter-spacing:.06em}
+.done-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:24px}
+
+.sched-title{font-size:12px;font-weight:600;color:var(--brown);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;text-align:left}
+.sched-table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}
+.sched-table th{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.06em;color:var(--warm);padding:6px 8px;border-bottom:1px solid var(--sand)}
+.sched-table td{padding:9px 8px;border-bottom:1px solid var(--cream-deep);vertical-align:middle}
+.sched-table tr:last-child td{border-bottom:none}
+.dot-badge{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+
+.nodue-wrap{background:#fff;border:1px solid var(--sand);border-radius:var(--rxl);padding:36px 28px;text-align:center}
+.nodue-wrap h2{font-family:var(--font-h);font-size:21px;font-weight:400;margin-bottom:8px}
+.nodue-wrap .sub{font-size:14px;color:var(--warm);margin-bottom:24px}
+.info-box{background:var(--cream-deep);border:1px solid var(--sand);border-radius:var(--rl);padding:14px 16px;font-size:13px;color:var(--brown);line-height:1.8;margin-bottom:20px;text-align:left}
+.info-box strong{color:var(--dark);font-weight:500}
+.next-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:9px;margin-bottom:24px}
+.ng{background:var(--cream-deep);border-radius:var(--r);padding:12px}
+.ng-num{font-size:21px;font-weight:600;color:var(--dark)}
+.ng-lbl{font-size:11px;color:var(--warm)}
+.ng-when{font-size:12px;font-weight:500;margin-top:3px}
+
+/* ── MODAL ───────────────────────────────── */
+.modal-ov{
+  position:fixed;
+  inset:0;
+  background:rgba(46,37,32,.3);
+  display:flex;
+  align-items:flex-end; /* sheet desde abajo en móvil */
+  justify-content:center;
+  z-index:500;
+  -webkit-backdrop-filter:blur(4px);
+  backdrop-filter:blur(4px);
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .25s;
+  padding:0 0 var(--sab);
+}
+.modal-ov.open{opacity:1;pointer-events:all}
+.modal{
+  background:#fff;
+  border-radius:var(--rxl) var(--rxl) 0 0;
+  padding:24px 24px calc(24px + var(--sab));
+  width:100%;
+  max-width:520px;
+  box-shadow:var(--shl);
+  border:1px solid var(--sand);
+  transform:translateY(20px);
+  transition:transform .3s cubic-bezier(.4,0,.2,1);
+}
+.modal-ov.open .modal{transform:translateY(0)}
+.modal-drag{width:36px;height:4px;background:var(--sand-mid);border-radius:99px;margin:0 auto 20px}
+.modal h3{font-family:var(--font-h);font-size:18px;font-weight:400;margin-bottom:16px}
+.modal-btns{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+
+/* ── SCROLLBAR ───────────────────────────── */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--sand-mid);border-radius:99px}
+.hidden{display:none!important}
+
+/* ══════════════════════════════════════════
+   RESPONSIVE — MÓVIL (< 680px)
+══════════════════════════════════════════ */
+@media(max-width:680px){
+  /* Header */
+  .menu-btn{display:flex}
+  .nav-pills{display:none} /* reemplazado por sidebar */
+
+  /* Content */
+  .content{
+    padding:16px 16px calc(24px + var(--sab));
+    overflow-y:auto;
+    width:100%;
+  }
+
+  /* Sidebar: drawer lateral */
+  .sidebar{
+    position:fixed;
+    top:0;
+    left:0;
+    height:100dvh;
+    width:84vw;
+    max-width:300px;
+    z-index:300;
+    transform:translateX(-100%);
+    transition:transform .28s cubic-bezier(.4,0,.2,1);
+    padding-top:var(--sat);
+    box-shadow:var(--shl);
+    border-right:1px solid var(--sand);
+  }
+  .sidebar.open{transform:translateX(0)}
+  .sidebar-overlay{display:block}
+
+  /* Home grid */
+  .hgrid{grid-template-columns:1fr 1fr;gap:10px}
+
+  /* Study scene — tarjeta más alta */
+  .scene{height:210px}
+  .face{padding:22px 18px}
+  .face-q{font-size:17px}
+  .face-a{font-size:15px}
+
+  /* Rating btns full-width y más altos */
+  .rbtn{min-height:68px;font-size:14px;padding:14px 8px}
+
+  /* Cajones: scroll horizontal */
+  .lrow{flex-wrap:nowrap;padding-bottom:4px}
+  .lbox{min-width:54px}
+
+  /* Study header más compacto */
+  .study-hdr{margin-bottom:12px}
+  .study-title{font-size:17px}
+
+  /* Done / nodue más padding */
+  .done-wrap,.nodue-wrap{padding:28px 20px 36px}
+
+  /* Modal full-width */
+  .modal{border-radius:var(--rxl) var(--rxl) 0 0;padding-bottom:calc(24px + var(--sab))}
+
+  /* Import */
+  .import-wrap{padding:20px 16px}
+  .frow{flex-direction:column;gap:12px}
+  .fg{min-width:unset}
+
+  /* Tabla: ocultar columna cajón en pantallas muy pequeñas */
+  @media(max-width:400px){
+    .sched-table th:last-child,.sched-table td:last-child{display:none}
+  }
+
+  /* safe area en footer de estudio */
+  .study-foot{padding-bottom:calc(var(--sab) + 4px)}
+}
+
+/* ═══════════════════════════════════════════
+   TABLET (681px – 900px)
+═══════════════════════════════════════════ */
+@media(min-width:681px) and (max-width:900px){
+  .sidebar{width:240px}
+  .content{padding:20px 20px}
+  .hgrid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+}
+
+/* ═══════════════════════════════════════════
+   LANDSCAPE MÓVIL
+═══════════════════════════════════════════ */
+@media(max-width:900px) and (orientation:landscape){
+  .scene{height:180px}
+  .face{padding:18px 24px}
+  .rrow{gap:12px}
+  .rbtn{min-height:56px;padding:10px 8px}
+  .lrow{margin-bottom:10px}
+  .content{padding:12px 20px calc(16px + var(--sab))}
+}
+
+/* ═══════════════════════════════════════════
+   REDUCE MOTION
+═══════════════════════════════════════════ */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+
+<!-- Overlay sidebar móvil -->
+<div class="sidebar-overlay" id="sb-overlay" onclick="closeSidebar()"></div>
+
+<header>
+  <div style="display:flex;align-items:center;gap:10px">
+    <button class="menu-btn" id="menu-btn" onclick="toggleSidebar()" aria-label="Menú">
+      <span></span><span></span><span></span>
+    </button>
+    <div class="logo"><span class="logo-dot"></span>Flashcards</div>
+  </div>
+  <nav class="nav-pills">
+    <button class="np active" onclick="showPage('home')" id="pill-home">Mazos</button>
+    <button class="np" onclick="showPage('import')" id="pill-import">Importar</button>
+  </nav>
+</header>
+
+<div class="main">
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-hdr">
+      <span class="sb-title">Mis mazos</span>
+      <button class="icon-btn" onclick="openModal()" title="Nuevo mazo" aria-label="Nuevo mazo">+</button>
+    </div>
+    <div class="deck-list" id="deck-list"></div>
+    <div class="sb-note">
+      <strong style="color:var(--dark)">Sistema Leitner</strong><br>
+      Cajón 1 → hoy<br>
+      Cajón 2 → mañana<br>
+      Cajón 3 → en 3 días<br>
+      Cajón 4 → en 7 días<br>
+      Cajón 5 → en 14 días<br><br>
+      Datos guardados en tu navegador.
+    </div>
+  </aside>
+
+  <main class="content">
+    <section id="page-home"></section>
+    <section id="page-import" class="hidden">
+      <div class="import-wrap">
+        <h2>Importar tarjetas</h2>
+        <p class="sub">Las tarjetas nuevas comienzan en el Cajón 1 y se repasan hoy. El sistema las distribuye automáticamente según tus respuestas.</p>
+        <div class="frow">
+          <div class="fg">
+            <label>Mazo de destino</label>
+            <select id="import-deck-sel"></select>
+          </div>
+          <div class="fg" id="ndg">
+            <label>Nombre del mazo</label>
+            <input type="text" id="import-deck-name" placeholder="Ej: Nefrología, Cardio EUNACOM…" autocomplete="off" autocorrect="off" spellcheck="false">
+          </div>
+        </div>
+        <div class="fg" style="margin-bottom:14px" id="cg">
+          <label>Color</label>
+          <div class="crow" id="cpick"></div>
+        </div>
+        <label style="display:block;margin-bottom:8px">Formato</label>
+        <div class="ftabs">
+          <button class="ftab active" onclick="setFmt('pipe')" id="ft-pipe">Barra | </button>
+          <button class="ftab" onclick="setFmt('qa')" id="ft-qa">Q: / A:</button>
+          <button class="ftab" onclick="setFmt('alt')" id="ft-alt">Alternas</button>
+          <button class="ftab" onclick="setFmt('auto')" id="ft-auto">Auto</button>
+        </div>
+        <label style="display:block;margin-bottom:7px">Tarjetas</label>
+        <textarea id="import-text" placeholder="Pega tus tarjetas aquí…" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+        <div class="fhint" id="fhint"><strong>Formato:</strong> Barra |<br>Pregunta | Respuesta<br>Pregunta | Respuesta | Detalle<br><br>Ej: ¿Causa más frecuente de AKI? | Prerenal (hipoperfusión) | 60-70% de los casos</div>
+        <div class="import-actions">
+          <button class="btn-p" onclick="doImport()">Importar</button>
+          <button class="btn-s" onclick="document.getElementById('import-text').value=''">Limpiar</button>
+          <span id="imp-status"></span>
+        </div>
+      </div>
+    </section>
+    <section id="page-study" class="hidden"></section>
+  </main>
+</div>
+
+<!-- Modal nuevo mazo (bottom sheet) -->
+<div class="modal-ov" id="modal-ov" onclick="closeMIfBg(event)">
+  <div class="modal">
+    <div class="modal-drag"></div>
+    <h3>Nuevo mazo</h3>
+    <div class="fg" style="margin-bottom:14px">
+      <label>Nombre</label>
+      <input type="text" id="m-name" placeholder="Ej: Farmacología, Neuro EUNACOM…" autocomplete="off" autocorrect="off" autocapitalize="words">
+    </div>
+    <div class="fg"><label>Color</label><div class="crow" id="m-cpick"></div></div>
+    <div class="modal-btns">
+      <button class="btn-s" onclick="closeM()">Cancelar</button>
+      <button class="btn-p" onclick="createFromModal()">Crear</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════ LEITNER CONFIG ══════════════════════ */
+const BOX_DAYS   = [0, 0, 1, 3, 7, 14];
+const BOX_LABEL  = ['','Cajón 1','Cajón 2','Cajón 3','Cajón 4','Cajón 5'];
+const BOX_NEXT   = ['','hoy','mañana','en 3 días','en 7 días','en 14 días'];
+const BOX_COLOR  = ['','#A85050','#C9882A','#7A8C5C','#4A7C5C','#4A6FA5'];
+const BOX_BGCLS  = ['','bb1','bb2','bb3','bb4','bb5'];
+const PALETTE    = ['#C17B4E','#4A7C5C','#4A6FA5','#9B6B9B','#A85050','#7A8C5C','#C9882A','#4A7C8C','#8C5D6B','#6B5D4F'];
+const KEY        = 'fc_leitner_v3';
+
+/* ═══════════════════════ STORAGE ═════════════════════════════ */
+const db = {
+  load(){ try{ return JSON.parse(localStorage.getItem(KEY))||[]; }catch{ return []; } },
+  save(d){ localStorage.setItem(KEY,JSON.stringify(d)); }
+};
+let decks = db.load();
+
+/* ═══════════════════════ DATE HELPERS ════════════════════════ */
+function today(){ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function addDays(dateStr, n){ const d=new Date(dateStr+'T12:00:00'); d.setDate(d.getDate()+n); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function daysDiff(dateStr){ const a=new Date(today()+'T12:00:00'), b=new Date(dateStr+'T12:00:00'); return Math.round((b-a)/(1000*60*60*24)); }
+function fmtDate(dateStr){ if(!dateStr) return '—'; const diff=daysDiff(dateStr); if(diff===0) return 'hoy'; if(diff===1) return 'mañana'; if(diff===-1) return 'ayer'; if(diff<0) return `hace ${-diff} días`; return `en ${diff} días`; }
+function fmtDateFull(dateStr){ if(!dateStr) return '—'; const [y,m,d]=dateStr.split('-'); const months=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic']; return `${parseInt(d)} ${months[parseInt(m)-1]}`; }
+function isDue(card){ if(!card.nextDate) return true; return card.nextDate <= today(); }
+function getDue(deck){ return deck.cards.filter(c=>isDue(c)); }
+
+/* ═══════════════════════ INIT ════════════════════════════════ */
+let activeId=null, queue=[], qIdx=0, flipped=false, scores={easy:0,hard:0};
+let selColor=PALETTE[0], selMColor=PALETTE[0], fmt='pipe';
+
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+function init(){
+  buildPickers();
+  if(!decks.length){
+    decks=[{ id:uid(), name:'Demo · Nefrología', color:PALETTE[0],
+      cards:[
+        {id:uid(),q:'¿Definición de CKD según KDIGO?',a:'TFG < 60 ml/min/1.73m² o marcadores de daño renal por >3 meses',d:'Independiente de la causa',box:1,nextDate:today()},
+        {id:uid(),q:'¿Estadio G3a de CKD?',a:'TFG 45–59 ml/min/1.73m²',d:'Leve-moderada',box:1,nextDate:today()},
+        {id:uid(),q:'¿Causa AKI prerenal?',a:'Hipoperfusión renal',d:'Hipovolemia, bajo gasto, vasoconstricción',box:1,nextDate:today()},
+        {id:uid(),q:'¿FENa en AKI prerenal vs intrínseco?',a:'Prerenal < 1% · Intrínseco > 2%',d:'Sedimento blando en prerenal',box:1,nextDate:today()},
+        {id:uid(),q:'¿Fórmula del FENa?',a:'(Na orina × Cr plasma) / (Na plasma × Cr orina) × 100',d:'',box:1,nextDate:today()},
+        {id:uid(),q:'¿Causa más frecuente de CKD en Chile?',a:'Diabetes mellitus tipo 2',d:'Seguida de HTA',box:1,nextDate:today()},
+      ]
+    }];
+    db.save(decks);
+  }
+  renderAll();
+}
+
+/* ═══════════════════════ SIDEBAR MÓVIL ═══════════════════════ */
+function toggleSidebar(){
+  const sb=document.getElementById('sidebar');
+  const ov=document.getElementById('sb-overlay');
+  const open=sb.classList.toggle('open');
+  ov.classList.toggle('open',open);
+  document.body.style.overflow=open?'hidden':'';
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sb-overlay').classList.remove('open');
+  document.body.style.overflow='';
+}
+
+/* ═══════════════════════ COLOR PICKERS ═══════════════════════ */
+function buildPickers(){ buildP('cpick',c=>{selColor=c}); buildP('m-cpick',c=>{selMColor=c}); }
+function buildP(id,cb){
+  const el=document.getElementById(id); if(!el)return; el.innerHTML='';
+  PALETTE.forEach((c,i)=>{ const b=document.createElement('button'); b.className='cbtn'+(i===0?' sel':''); b.style.background=c;
+    b.onclick=()=>{ el.querySelectorAll('.cbtn').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); cb(c); }; el.appendChild(b); });
+}
+
+/* ═══════════════════════ RENDER ALL ══════════════════════════ */
+function renderAll(){ renderSB(); renderHome(); fillImportSel(); }
+
+function renderSB(){
+  const list=document.getElementById('deck-list'); list.innerHTML='';
+  if(!decks.length){ list.innerHTML='<div style="padding:10px 16px;font-size:13px;color:var(--warm)">Sin mazos todavía.</div>'; return; }
+  decks.forEach(dk=>{
+    const due=getDue(dk).length;
+    const el=document.createElement('div');
+    el.className='di'+(dk.id===activeId?' active':'');
+    el.innerHTML=`<div class="di-dot" style="background:${dk.color}"></div>
+      <div class="di-info">
+        <div class="di-name">${dk.name}</div>
+        <div class="di-sub">${dk.cards.length} tarjeta${dk.cards.length!==1?'s':''} · <span class="${due>0?'di-due':''}">${due>0?due+' pendiente'+(due!==1?'s':''):'al día ✓'}</span></div>
+      </div>
+      <button class="del-btn" onclick="delDeck('${dk.id}',event)" aria-label="Eliminar mazo">×</button>`;
+    el.onclick=e=>{
+      if(e.target.classList.contains('del-btn'))return;
+      startStudy(dk.id);
+      closeSidebar(); // cierra sidebar al navegar en móvil
+    };
+    list.appendChild(el);
+  });
+}
+
+function renderHome(){
+  const sec=document.getElementById('page-home');
+  const totalDecks=decks.length;
+  let html=`<div class="page-title">Tus mazos</div>
+    <div class="page-sub">${totalDecks?totalDecks+' mazo'+(totalDecks!==1?'s':'')+' · Selecciona uno para estudiar.':'Importa tus primeras tarjetas para comenzar.'}</div>
+    <div class="hgrid">`;
+  if(!decks.length){
+    html+=`<div class="empty-state"><div class="empty-icon">📚</div><p>Sin mazos todavía.<br>Ve a <strong>Importar</strong> para agregar tarjetas.</p></div>`;
+  } else {
+    decks.forEach(dk=>{
+      const due=getDue(dk).length;
+      const inBox5=dk.cards.filter(c=>(c.box||1)===5).length;
+      const domPct=dk.cards.length>0?Math.round((inBox5/dk.cards.length)*100):0;
+      const dueColor=due>0?'var(--accent)':'var(--green)';
+      html+=`<div class="hcard" onclick="startStudy('${dk.id}')">
+        <div class="hcard-dot" style="background:${dk.color}"></div>
+        <div class="hcard-name">${dk.name}</div>
+        <div class="hcard-meta">${dk.cards.length} tarjeta${dk.cards.length!==1?'s':''}</div>
+        <div class="hcard-due" style="color:${dueColor}">${due>0?due+' para repasar hoy':'Al día ✓'}</div>
+        <div class="hcard-bar"><div class="hcard-fill" style="width:${domPct}%;background:${dk.color}"></div></div>
+        <div style="font-size:11px;color:var(--warm)">${domPct}% dominadas (cajón 5)</div>
+      </div>`;
+    });
+  }
+  html+='</div>';
+  sec.innerHTML=html;
+}
+
+function fillImportSel(){
+  const sel=document.getElementById('import-deck-sel'); const prev=sel.value;
+  sel.innerHTML='<option value="__new__">+ Crear nuevo mazo</option>';
+  decks.forEach(d=>{ const o=document.createElement('option'); o.value=d.id; o.textContent=d.name; sel.appendChild(o); });
+  if(decks.find(d=>d.id===prev)) sel.value=prev; else sel.value='__new__';
+  toggleND();
+}
+document.getElementById('import-deck-sel').addEventListener('change',toggleND);
+function toggleND(){ const n=document.getElementById('import-deck-sel').value==='__new__'; document.getElementById('ndg').style.display=n?'':'none'; document.getElementById('cg').style.display=n?'':'none'; }
+
+/* ═══════════════════════ PAGE NAV ════════════════════════════ */
+function showPage(p){
+  ['home','import','study'].forEach(x=>document.getElementById('page-'+x).classList.toggle('hidden',x!==p));
+  ['home','import'].forEach(x=>document.getElementById('pill-'+x)?.classList.toggle('active',x===p));
+  if(p==='home') renderHome();
+  // Scroll al inicio al cambiar de página
+  document.querySelector('.content')?.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ═══════════════════════ IMPORT ══════════════════════════════ */
+function setFmt(f){
+  fmt=f; ['pipe','qa','alt','auto'].forEach(x=>document.getElementById('ft-'+x).classList.toggle('active',x===f));
+  const H={pipe:'<strong>Formato:</strong> Barra |<br>Pregunta | Respuesta<br>Pregunta | Respuesta | Detalle<br><br>Ej: ¿Qué es la TFG? | Tasa de filtración glomerular<br>¿Causa de CKD? | DM2, HTA | Las más frecuentes en Chile',
+    qa:'<strong>Formato:</strong> Q: / A:<br>Q: Pregunta<br>A: Respuesta<br><br>Ej:<br>Q: ¿Definición de SIADH?<br>A: Hiponatremia hipotónica con orina inapropiadamente concentrada',
+    alt:'<strong>Formato:</strong> Líneas alternas<br>Pregunta<br>Respuesta<br>...<br><br>Ej:<br>¿Cuándo usar IECA en HTA?<br>En DM, proteinuria, ICC',
+    auto:'<strong>Auto:</strong> Detecta el formato automáticamente. Funciona con los tres anteriores y texto pegado desde Word o Excel.'};
+  document.getElementById('fhint').innerHTML=H[f];
+}
+
+function parseCards(text,f){
+  const lines=text.trim().split('\n').map(l=>l.trim()).filter(Boolean);
+  const pipe=()=>{ const o=[]; for(const l of lines){ if(!l.includes('|'))continue; const p=l.split('|').map(s=>s.trim()); if(p[0]&&p[1]) o.push({q:p[0],a:p[1],d:p[2]||''}); } return o; };
+  const qa=()=>{ const o=[]; const b=text.split(/\n(?=Q:|Pregunta:|P:)/i); for(const bl of b){ const qm=bl.match(/^(?:Q|Pregunta|P):?\s*(.+?)(?:\n|$)/i); const am=bl.match(/(?:A|Respuesta|R):?\s*(.+?)(?:\n|$)/i); if(qm&&am) o.push({q:qm[1].trim(),a:am[1].trim(),d:''}); } return o; };
+  const alt=()=>{ const o=[]; for(let i=0;i+1<lines.length;i+=2){ const q=lines[i].replace(/^[\d.\-*]+\s*/,''); const a=lines[i+1].replace(/^[\d.\-*]+\s*/,''); if(q&&a) o.push({q,a,d:''}); } return o; };
+  if(f==='pipe') return pipe(); if(f==='qa'){const r=qa();return r.length?r:pipe();} if(f==='alt') return alt();
+  if(lines.some(l=>l.includes('|'))){const r=pipe();if(r.length)return r;} if(text.match(/^(?:Q|Pregunta|P):/im)){const r=qa();if(r.length)return r;} return alt();
+}
+
+function doImport(){
+  const text=document.getElementById('import-text').value, st=document.getElementById('imp-status');
+  if(!text.trim()){st.innerHTML='<span class="emsg">Pega texto primero.</span>';return;}
+  const raw=parseCards(text,fmt);
+  if(!raw.length){st.innerHTML='<span class="emsg">No se reconocieron tarjetas. Cambia el formato.</span>';return;}
+  const td=today();
+  const cards=raw.map(c=>({id:uid(),q:c.q,a:c.a,d:c.d,box:1,nextDate:td}));
+  const sel=document.getElementById('import-deck-sel').value;
+  if(sel==='__new__'){
+    const name=document.getElementById('import-deck-name').value.trim()||'Mazo '+(decks.length+1);
+    const nd={id:uid(),name,color:selColor,cards};
+    decks.unshift(nd); activeId=nd.id;
+  } else { const dk=decks.find(d=>d.id===sel); if(dk) dk.cards.push(...cards); }
+  db.save(decks); renderAll();
+  st.innerHTML=`<span class="smsg">✓ ${cards.length} tarjeta${cards.length!==1?'s':''} importada${cards.length!==1?'s':''} — disponibles hoy.</span>`;
+  setTimeout(()=>{st.innerHTML='';},3000);
+  document.getElementById('import-text').value='';
+}
+
+/* ═══════════════════════ STUDY CORE ══════════════════════════ */
+function startStudy(id){
+  activeId=id;
+  const dk=decks.find(d=>d.id===id); if(!dk)return;
+  const due=getDue(dk);
+  if(!due.length){ renderNoDue(dk); renderSB(); showPage('study'); return; }
+  queue=due.sort(()=>Math.random()-.5);
+  qIdx=0; flipped=false; scores={easy:0,hard:0};
+  renderSB(); showPage('study'); renderCard();
+}
+
+function renderCard(){
+  const dk=decks.find(d=>d.id===activeId);
+  const sec=document.getElementById('page-study');
+  if(qIdx>=queue.length){ renderDone(dk); return; }
+  const card=queue[qIdx];
+  const box=card.box||1;
+  const pct=Math.round((qIdx/queue.length)*100);
+  const bc=[0,0,0,0,0,0]; dk.cards.forEach(c=>bc[c.box||1]++);
+
+  sec.innerHTML=`
+    <div class="study-hdr">
+      <div>
+        <div class="study-title">${dk.name}</div>
+        <div class="study-meta">Tarjeta ${qIdx+1} de ${queue.length} · ${queue.length} pendientes hoy</div>
+      </div>
+      <button class="btn-s" onclick="showPage('home')">← Mazos</button>
+    </div>
+
+    <div class="lrow">
+      ${[1,2,3,4,5].map(b=>`
+        <div class="lbox ${b===box?'b'+b+'-bg':''}">
+          <div class="lbox-num ${b===box?'b'+b+'-c':''}">${bc[b]}</div>
+          <div class="lbox-lbl" style="${b===box?'color:'+BOX_COLOR[b]+';font-weight:600':''}">Cajón ${b}</div>
+          <div class="lbox-days">${BOX_NEXT[b]}</div>
+        </div>`).join('')}
+    </div>
+
+    <div class="box-badge ${BOX_BGCLS[box]}">
+      ■ Esta tarjeta — ${BOX_LABEL[box]} — si aciertas irá al ${box<5?BOX_LABEL[box+1]:BOX_LABEL[5]+' (¡dominada!)'}
+    </div>
+
+    <div class="prog-bar"><div class="prog-fill" style="width:${pct}%;background:${dk.color}"></div></div>
+
+    <div class="scene" onclick="flip()" role="button" aria-label="Voltear tarjeta">
+      <div class="fc-card" id="fcc">
+        <div class="face front">
+          <span class="face-lbl">Pregunta</span>
+          <span class="face-q">${card.q}</span>
+        </div>
+        <div class="face back">
+          <span class="face-lbl">Respuesta</span>
+          <span class="face-a">${card.a}</span>
+          ${card.d?`<span class="face-d">${card.d}</span>`:''}
+        </div>
+      </div>
+    </div>
+
+    <div class="flip-hint" id="fhint2">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+      Toca para ver respuesta
+    </div>
+
+    <div class="rrow hidden" id="rrow">
+      <button class="rbtn hard" onclick="rate('hard')">
+        ✗ Difícil<br><small style="font-size:11px;opacity:.8">→ vuelve al Cajón 1 · hoy</small>
+      </button>
+      <button class="rbtn easy" onclick="rate('easy')">
+        ✓ Fácil<br><small style="font-size:11px;opacity:.8">→ sube a ${BOX_LABEL[Math.min(box+1,5)]} · ${BOX_NEXT[Math.min(box+1,5)]}</small>
+      </button>
+    </div>
+
+    <div class="study-foot">
+      <button class="btn-xs" onclick="skipCard()">Saltar →</button>
+      <div class="score-pill">
+        <span style="color:var(--green)">✓ ${scores.easy}</span>
+        <span style="color:var(--red)">✗ ${scores.hard}</span>
+      </div>
+      <button class="btn-xs" onclick="startStudy('${dk.id}')">↺ Reiniciar</button>
+    </div>`;
+
+  flipped=false;
+}
+
+function flip(){
+  if(flipped)return;
+  document.getElementById('fcc')?.classList.add('flipped');
+  flipped=true;
+  document.getElementById('fhint2')?.classList.add('hidden');
+  document.getElementById('rrow')?.classList.remove('hidden');
+}
+
+function rate(r){
+  const dk=decks.find(d=>d.id===activeId);
+  const qCard=queue[qIdx];
+  const real=dk.cards.find(c=>c.id===qCard.id);
+  if(real){
+    if(r==='easy'){
+      real.box=Math.min((real.box||1)+1,5);
+    } else {
+      real.box=1;
+      queue.push({...real});
+    }
+    const newBox=real.box;
+    const daysAhead=BOX_DAYS[newBox];
+    real.nextDate=addDays(today(),daysAhead);
+  }
+  scores[r]++; db.save(decks); qIdx++; flipped=false; renderCard();
+}
+
+function skipCard(){
+  const c=queue.splice(qIdx,1)[0]; queue.push(c); flipped=false; renderCard();
+}
+
+/* ─── Pantalla sin pendientes ─── */
+function renderNoDue(dk){
+  const sec=document.getElementById('page-study');
+  const bc=[0,0,0,0,0,0]; dk.cards.forEach(c=>bc[c.box||1]++);
+  const byDate={};
+  dk.cards.forEach(c=>{
+    if(!c.nextDate||c.nextDate<=today()) return;
+    if(!byDate[c.nextDate]) byDate[c.nextDate]=[];
+    byDate[c.nextDate].push(c);
+  });
+  const sortedDates=Object.keys(byDate).sort();
+  const nextRows=sortedDates.slice(0,5).map(d=>`
+    <tr>
+      <td>${fmtDateFull(d)} <span style="color:var(--warm);font-size:11px">(${fmtDate(d)})</span></td>
+      <td>${byDate[d].length} tarjeta${byDate[d].length!==1?'s':''}</td>
+      <td>${byDate[d].map(c=>`<span class="dot-badge" style="background:${BOX_COLOR[c.box||1]}"></span>${BOX_LABEL[c.box||1]}`).slice(0,3).join(', ')}${byDate[d].length>3?'…':''}</td>
+    </tr>`).join('');
+
+  sec.innerHTML=`
+    <div class="nodue-wrap">
+      <div style="font-size:40px;margin-bottom:14px">✅</div>
+      <h2>¡Estás al día!</h2>
+      <p class="sub">${dk.name} · No hay tarjetas pendientes para hoy.</p>
+
+      <div class="lrow" style="max-width:420px;margin:0 auto 22px">
+        ${[1,2,3,4,5].map(b=>`<div class="lbox">
+          <div class="lbox-num ${bc[b]>0?'b'+b+'-c':''}">${bc[b]}</div>
+          <div class="lbox-lbl">Cajón ${b}</div>
+          <div class="lbox-days">${BOX_NEXT[b]}</div>
+        </div>`).join('')}
+      </div>
+
+      ${sortedDates.length?`
+      <div style="text-align:left;max-width:480px;margin:0 auto 24px">
+        <div class="sched-title">Próximos repasos programados</div>
+        <table class="sched-table">
+          <thead><tr><th>Fecha</th><th>Tarjetas</th><th>Cajón</th></tr></thead>
+          <tbody>${nextRows}</tbody>
+        </table>
+      </div>`:'<div class="info-box"><strong>¡Todas las tarjetas están en el cajón 5!</strong><br>Dominio completo del mazo.</div>'}
+
+      <div class="done-btns">
+        <button class="btn-s" onclick="showPage('home')">← Volver</button>
+        <button class="btn-p" onclick="forceStudy('${dk.id}')">Estudiar todo de todos modos</button>
+      </div>
+    </div>`;
+}
+
+function forceStudy(id){
+  const dk=decks.find(d=>d.id===id); if(!dk)return;
+  queue=[...dk.cards].sort(()=>Math.random()-.5);
+  qIdx=0; flipped=false; scores={easy:0,hard:0}; renderCard();
+}
+
+/* ─── Pantalla final de sesión ─── */
+function renderDone(dk){
+  const sec=document.getElementById('page-study');
+  const total=scores.easy+scores.hard;
+  const pct=total>0?Math.round((scores.easy/total)*100):0;
+  const inB5=dk.cards.filter(c=>(c.box||1)===5).length;
+  const domPct=dk.cards.length>0?Math.round((inB5/dk.cards.length)*100):0;
+  const bc=[0,0,0,0,0,0]; dk.cards.forEach(c=>bc[c.box||1]++);
+  const byDate={};
+  dk.cards.forEach(c=>{
+    if(!c.nextDate||c.nextDate<=today()) return;
+    if(!byDate[c.nextDate]) byDate[c.nextDate]=[];
+    byDate[c.nextDate].push(c);
+  });
+  const sortedDates=Object.keys(byDate).sort();
+  const schedRows=sortedDates.slice(0,6).map(d=>`
+    <tr>
+      <td>${fmtDateFull(d)} <span style="color:var(--warm);font-size:11px">(${fmtDate(d)})</span></td>
+      <td>${byDate[d].length} tarjeta${byDate[d].length!==1?'s':''}</td>
+      <td>${[...new Set(byDate[d].map(c=>BOX_LABEL[c.box||1]))].join(', ')}</td>
+    </tr>`).join('');
+
+  sec.innerHTML=`
+    <div class="done-wrap">
+      <div style="font-size:40px;margin-bottom:14px">🏆</div>
+      <h2>Sesión completada</h2>
+      <p class="sub">${dk.name} · ${pct}% de respuestas correctas esta sesión</p>
+
+      <div class="done-grid">
+        <div class="ds"><div class="ds-num" style="color:var(--green)">${scores.easy}</div><div class="ds-lbl">Fácil</div></div>
+        <div class="ds"><div class="ds-num" style="color:var(--red)">${scores.hard}</div><div class="ds-lbl">Difícil</div></div>
+        <div class="ds"><div class="ds-num">${domPct}%</div><div class="ds-lbl">Dominado</div></div>
+      </div>
+
+      <div class="lrow" style="max-width:440px;margin:0 auto 24px">
+        ${[1,2,3,4,5].map(b=>`<div class="lbox">
+          <div class="lbox-num ${bc[b]>0?'b'+b+'-c':''}">${bc[b]}</div>
+          <div class="lbox-lbl">Cajón ${b}</div>
+          <div class="lbox-days">${BOX_NEXT[b]}</div>
+        </div>`).join('')}
+      </div>
+
+      ${schedRows?`
+      <div style="text-align:left;max-width:480px;margin:0 auto 24px">
+        <div class="sched-title">Tu calendario de repaso</div>
+        <table class="sched-table">
+          <thead><tr><th>Fecha</th><th>Tarjetas</th><th>Cajón</th></tr></thead>
+          <tbody>${schedRows}</tbody>
+        </table>
+      </div>`:''}
+
+      <div class="done-btns">
+        <button class="btn-s" onclick="showPage('home')">← Volver</button>
+        <button class="btn-p" onclick="startStudy('${dk.id}')">Nueva sesión</button>
+      </div>
+    </div>`;
+
+  renderAll();
+}
+
+/* ═══════════════════════ DECK MGMT ═══════════════════════════ */
+function delDeck(id,e){
+  e.stopPropagation();
+  if(!confirm('¿Eliminar este mazo?')) return;
+  decks=decks.filter(d=>d.id!==id);
+  if(activeId===id) activeId=null;
+  db.save(decks); renderAll();
+  if(!document.getElementById('page-study').classList.contains('hidden')) showPage('home');
+}
+function openModal(){
+  document.getElementById('m-name').value='';
+  selMColor=PALETTE[0];
+  document.querySelectorAll('#m-cpick .cbtn').forEach((b,i)=>b.classList.toggle('sel',i===0));
+  document.getElementById('modal-ov').classList.add('open');
+  setTimeout(()=>document.getElementById('m-name').focus(),300);
+}
+function closeM(){ document.getElementById('modal-ov').classList.remove('open'); }
+function closeMIfBg(e){ if(e.target===document.getElementById('modal-ov')) closeM(); }
+function createFromModal(){
+  const name=document.getElementById('m-name').value.trim()||'Mazo '+(decks.length+1);
+  const nd={id:uid(),name,color:selMColor,cards:[]};
+  decks.unshift(nd); db.save(decks); renderAll(); closeM();
+  showPage('import'); setTimeout(()=>{ document.getElementById('import-deck-sel').value=nd.id; toggleND(); },50);
+}
+document.getElementById('m-name').addEventListener('keydown',e=>{ if(e.key==='Enter') createFromModal(); if(e.key==='Escape') closeM(); });
+
+/* ═══════════════════════ iOS MEJORAS ════════════════════════ */
+// Prevenir bounce scroll en iOS para el body (pero permitirlo en áreas con scroll)
+document.addEventListener('touchmove',e=>{
+  if(!e.target.closest('.sidebar,.content,[id^=page-]')) e.preventDefault();
+},{passive:false});
+
+// Swipe derecha para abrir sidebar en móvil
+let touchStartX=0;
+document.addEventListener('touchstart',e=>{ touchStartX=e.touches[0].clientX; },{passive:true});
+document.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-touchStartX;
+  const sb=document.getElementById('sidebar');
+  // Swipe → derecha desde el borde para abrir
+  if(touchStartX<30&&dx>60&&!sb.classList.contains('open')) toggleSidebar();
+  // Swipe ← para cerrar
+  if(dx<-60&&sb.classList.contains('open')) closeSidebar();
+},{passive:true});
+
+// Scroll al tope al cambiar orientación
+window.addEventListener('orientationchange',()=>{ setTimeout(()=>{ window.scrollTo(0,0); },300); });
+
+init();
+</script>
+</body>
+</html>
